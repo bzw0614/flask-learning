@@ -99,12 +99,29 @@ pip install -r requirements-dev.txt
 E:\SoftWare\miniconda3\envs\python-learn\python.exe -m pip install -r requirements-dev.txt
 ```
 
-初始化数据库并写入示例数据。`instance/flask_learning.sqlite3` 已经存在时，`init-db` 不会覆盖已有用户与文章：
+复制数据库配置模板，填写自己的 MySQL 连接信息：
 
 ```powershell
-flask init-db
+Copy-Item .env.example .env
+# 编辑 .env：DB_HOST、DB_PORT、DB_USER、DB_PASSWORD、DB_NAME
+```
+
+在 MySQL 中创建数据库（字符集使用 utf8mb4）：
+
+```sql
+CREATE DATABASE flask_learning CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+执行迁移并写入示例数据。`flask init-db` 也可以在空库上完成建表 + 灌数据的快捷操作：
+
+```powershell
+flask db upgrade
+flask seed
+# 或者：flask init-db
 flask stats
 ```
+
+> `.env` 包含数据库密码，已被 `.gitignore` 忽略。当前开发环境的 MySQL 连接和示例数据已经配置完成；全新克隆项目时需要按上面的步骤填写 .env。
 
 启动开发服务器：
 
@@ -124,7 +141,7 @@ flask run --debug
 | `pytest` | 运行测试套件 |
 | `pytest --cov=app --cov-report=term-missing` | 查看覆盖率 |
 
-当前测试套件共 89 个用例，已在 `python-learn` 环境验证通过。如果控制台中文显示乱码，可先执行 `$env:PYTHONIOENCODING = "utf-8"` 再运行命令。
+当前测试套件共 89 个用例，已在 `python-learn` 环境验证通过。测试使用独立的临时 SQLite 数据库，因此不依赖 MySQL；应用运行和手动验证使用 MySQL。如果控制台中文显示乱码，可先执行 `$env:PYTHONIOENCODING = "utf-8"` 再运行命令。
 
 ## 内置账号与路由前缀
 

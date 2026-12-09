@@ -86,7 +86,7 @@ No new upgrade operations detected.
 & 'E:\SoftWare\miniconda3\envs\python-learn\python.exe' -m pytest -q
 ```
 
-几个必须知道的限制：autogenerate 不是万能的，列改名、约束变化、数据迁移经常识别不出来，必须人工审查；SQLite 的 ALTER 能力有限，初始迁移中的索引操作使用了 `batch_alter_table`，复杂改表要特别小心；`downgrade` 能回退结构但删掉的列数据回不来，执行前先备份；已上线过的 revision 不要随手删。
+几个必须知道的限制：autogenerate 不是万能的，列改名、约束变化、数据迁移经常识别不出来，必须人工审查；MySQL 的 DDL 会隐式提交，失败的迁移可能留下"部分表已改"的状态，生产执行前必须备份并先在临时库演练；`downgrade` 能回退结构但删掉的列数据回不来，执行前先备份；已上线过的 revision 不要随手删。
 
 ### 6. 从 `flask run` 到 waitress
 
@@ -106,7 +106,14 @@ cd D:\Code\flask-learning
 ```powershell
 $env:FLASK_CONFIG = "production"
 $env:SECRET_KEY = (& 'E:\SoftWare\miniconda3\envs\python-learn\python.exe' -c "import secrets; print(secrets.token_hex(32))")
-$env:DATABASE_URL = "sqlite:///D:/data/flask_learning.sqlite3"
+$env:DB_ENGINE = "mysql"
+$env:DB_HOST = "<你的 MySQL 地址>"
+$env:DB_PORT = "3306"
+$env:DB_NAME = "flask_learning"
+$env:DB_USER = "<你的 MySQL 用户>"
+$env:DB_PASSWORD = "<你的 MySQL 密码>"
+# 也可以只设置完整的 DATABASE_URL（优先级更高）
+# $env:DATABASE_URL = "mysql+pymysql://user:password@host:3306/flask_learning?charset=utf8mb4"
 $env:LOG_LEVEL = "WARNING"
 # 导入自检，确认密钥守卫通过；然后升级数据库并启动
 & 'E:\SoftWare\miniconda3\envs\python-learn\python.exe' -c "from wsgi import app; print(app.config['ENV_NAME'])"
@@ -118,14 +125,23 @@ $env:LOG_LEVEL = "WARNING"
 
 ### 8. 备份、恢复与上线检查
 
-SQLite 的数据就是 `instance/flask_learning.sqlite3` 一个文件（若设置了 `DATABASE_URL` 则是该地址指向的文件）。要点：迁移前必须备份，备份放到项目目录之外；应用运行中直接复制文件有写入不一致风险，教学项目可先停止 waitress 再复制，或使用 SQLite 的备份 API；恢复前确认目标路径；`instance/` 已被 `.gitignore` 忽略，备份不要依赖 Git。
+SQLite 只需要复制一个文件，而 MySQL 的数据在服务端，必须用逻辑备份。要点：迁移前必须备份，备份放到项目目录之外、最好放到另一台机器或对象存储；使用 `--single-transaction` 尽量拿到一致性快照；恢复前先确认目标库（尤其不要误连正式库）；`instance/` 只存放日志等本地文件，数据库备份不要依赖 Git。
 
 ```powershell
-# 停止服务后备份
-Copy-Item D:\Code\flask-learning\instance\flask_learning.sqlite3 D:\backup\flask_learning-2026-12-09.sqlite3
-# 用 Python 做完整性检查
-& 'E:\SoftWare\miniconda3\envs\python-learn\python.exe' -c "import sqlite3; print(sqlite3.connect(r'D:\backup\flask_learning-2026-12-09.sqlite3').execute('PRAGMA integrity_check').fetchone())"
+# mysqldump 通常在 MySQL 安装目录的 bin 下；先把路径加入当前会话
+$env:Path += ";C:\Program Files\MySQL\MySQL Server 8.0\bin"
+
+# 备份（-p 会交互式提示密码；生产可改用 --defaults-extra-file）
+mysqldump -h <DB_HOST> -P <DB_PORT> -u <DB_USER> -p `
+  --single-transaction --routines --triggers flask_learning > D:\backup\flask_learning-2026-12-09.sql
+
+# 恢复前先创建空库（如果库不存在）
+mysql -h <DB_HOST> -P <DB_PORT> -u <DB_USER> -p `
+  -e "CREATE DATABASE IF NOT EXISTS flask_learning CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -h <DB_HOST> -P <DB_PORT> -u <DB_USER> -p flask_learning < D:\backup\flask_learning-2026-12-09.sql
 ```
+
+备份完成后可以用 `SHOW TABLES;`、`SELECT COUNT(*) FROM posts;` 和 `flask db current` 做一次恢复演练，确认版本表和数据都在。
 
 上线检查清单：
 
@@ -192,7 +208,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/healthz"
 
 ## 动手练习
 
-1. **完整走一遍初始化**：在临时目录指定 `DATABASE_URL`，依次执行 `flask init-db --reset`、`flask stats`、`flask db current`。提示：`--reset` 会丢数据，只对测试库使用；`flask db current` 应显示 `b5f78319e009 (head)`。
+1. **完整走一遍初始化**：在 MySQL 中新建一个临时库（例如 `flask_learning_scratch`），通过 `DB_NAME` 或 `DATABASE_URL` 指向它，依次执行 `flask db upgrade`、`flask seed`、`flask stats`、`flask db current`。提示：不要拿正式库做 `--reset` 练习；`flask db current` 应显示 `b5f78319e009 (head)`。
 
 2. **练一次迁移**：给 `Post` 增加一个可空的 `subtitle` 列，生成迁移、审查文件、执行 `upgrade`，再用 `flask db current` 确认版本前进。提示：如果生成失败，先运行 `flask db check` 看环境是否正常。
 

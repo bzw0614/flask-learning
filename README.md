@@ -46,20 +46,32 @@ pip install -r requirements-dev.txt
 
 如果只想运行、不跑测试，可安装 `requirements.txt`。
 
-### 3. 初始化数据库和示例数据
+### 3. 配置并初始化 MySQL
+
+项目默认使用 **MySQL 8**，通过 PyMySQL 驱动连接。先复制环境变量模板并填写数据库连接信息：
 
 ```powershell
-flask init-db
-flask stats
+Copy-Item .env.example .env
+# 编辑 .env：DB_HOST、DB_PORT、DB_USER、DB_PASSWORD、DB_NAME
 ```
 
-`flask init-db` 会建表、写入 10 篇文章和演示账号，并把数据库标记到最新迁移版本。  
-也可以走标准迁移流程：
+确保目标数据库已经创建（字符集必须支持中文）：
+
+```sql
+CREATE DATABASE flask_learning CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+然后初始化表结构与示例数据：
 
 ```powershell
 flask db upgrade
 flask seed
+flask stats
 ```
+
+也可以使用快捷命令 `flask init-db`：它会建表、写入示例数据，并把数据库标记到最新迁移版本。
+
+> `.env` 含有数据库密码，已被 `.gitignore` 忽略，不要提交到 Git。当前开发环境的 `.env` 与 MySQL 数据库已经配置完成。
 
 ### 4. 启动开发服务器
 
@@ -123,7 +135,8 @@ flask-learning/
 ├── lessons/                 # 可独立运行的最小示例（01-06）
 ├── migrations/              # Flask-Migrate / Alembic 迁移
 ├── tests/                   # pytest 测试套件
-├── instance/                # 本地 SQLite 与日志（已 gitignore）
+├── instance/                # 应用日志等本地文件（数据库在 MySQL，已 gitignore）
+├── .env.example             # MySQL 连接与密钥模板（真正的 .env 不提交）
 ├── wsgi.py                  # WSGI 入口
 ├── requirements.txt         # 运行依赖
 ├── requirements-dev.txt     # 开发依赖（pytest、ruff）
@@ -182,7 +195,7 @@ pytest --cov=app --cov-report=term-missing
 - 管理后台权限、用户角色、文章发布、分类与标签 CRUD
 - CLI 命令与 CSRF 豁免策略
 
-测试使用临时 SQLite 文件，每个测试独立建库、互不影响。
+测试使用临时 SQLite 文件，每个测试独立建库、互不影响，因此跑测试不需要连接 MySQL。应用本身使用 MySQL，已通过实际启动后的页面、表单登录、API CRUD 和中文读写验证。
 
 ## 玩转 REST API
 
@@ -243,6 +256,8 @@ API 错误统一返回：
 | 组件 | 版本 | 用途 |
 | --- | --- | --- |
 | Python | 3.13 | 运行环境（python-learn conda 环境） |
+| MySQL | 8.0 | 主数据库 |
+| PyMySQL | 1.2 | MySQL 驱动 |
 | Flask | 3.1.3 | Web 框架 |
 | Flask-SQLAlchemy | 3.1.1 | ORM 集成 |
 | Flask-Migrate | 4.1.0 | 数据库迁移 |
@@ -256,7 +271,7 @@ API 错误统一返回：
 ## 常见问题
 
 **启动后提示 `no such table`？**  
-执行 `flask init-db`（或 `flask db upgrade && flask seed`）。
+检查 `.env` 中的 MySQL 连接是否正确，然后执行 `flask db upgrade`（或 `flask init-db`）。远程数据库还需要确认网络白名单和 `DB_PORT`。
 
 **修改模型后数据库没变化？**  
 开发阶段可 `flask init-db --reset`；规范做法是生成并执行迁移：`flask db migrate -m "..."`、`flask db upgrade`。
@@ -268,7 +283,10 @@ API 错误统一返回：
 确认请求头是 `Authorization: Bearer <token>`，Token 通过 `/api/v1/auth/login` 获取；不要用浏览器 Session 调用需要 Token 的写接口。
 
 **如何完全重置数据？**  
-停止服务器，执行 `flask init-db --reset`；数据库文件位于 `instance/flask_learning.sqlite3`。
+停止服务器，执行 `flask init-db --reset`；它会删除并重建当前 `DB_*` 配置指向的 MySQL 数据库中的表。操作前请确认连的是学习库而不是正式库。
+
+**如何备份 MySQL 数据？**<br>
+使用 `mysqldump -h <host> -P <port> -u <user> -p <db_name> > backup.sql`，恢复时使用 `mysql ... < backup.sql`。备份前先确认目标库，避免覆盖正式数据。
 
 **忘记管理员密码？**  
 `flask shell` 中执行：

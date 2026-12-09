@@ -1,12 +1,17 @@
 """应用配置。
 
 优先级：create_app() 显式传入的参数 > 环境变量 > 这里的默认值。
-敏感信息（SECRET_KEY、数据库地址）通过环境变量或 .env 注入。
+敏感信息（SECRET_KEY、数据库账号）通过环境变量或 .env 注入。
+
+数据库既可以用 DB_ENGINE/DB_HOST/... 这类分项变量配置，
+也可以直接提供完整的 DATABASE_URL（优先级更高）。
+本项目默认数据库是 MySQL 8，测试套件使用独立的 SQLite 临时库。
 """
 
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import quote
 
 from dotenv import load_dotenv
 
@@ -14,11 +19,38 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 
-def _default_database_uri() -> str:
-    """开发环境默认使用 instance 目录下的 SQLite 文件。"""
-    db_path = BASE_DIR / "instance" / "flask_learning.sqlite3"
-    # Windows 路径需要转成正斜杠，SQLite URL 才能正确解析。
-    return f"sqlite:///{db_path.as_posix()}"
+def _build_database_uri() -> str:
+    """根据环境变量拼装 SQLAlchemy 数据库 URL。
+
+    优先使用 DATABASE_URL；否则读取 DB_ENGINE、DB_NAME、DB_USER 等分项配置。
+    URL 中的用户名、密码和库名用 quote() 编码，避免密码里的 +、@、/、
+    # 等特殊字符破坏 URL 结构。
+    """
+    explicit_url = os.environ.get("DATABASE_URL")
+    if explicit_url:
+        return explicit_url
+
+    engine = os.environ.get("DB_ENGINE", "mysql").lower()
+    db_name = os.environ.get("DB_NAME", "flask_learning")
+
+    if engine == "sqlite":
+        db_path = Path(db_name)
+        if not db_path.is_absolute():
+            db_path = BASE_DIR / "instance" / f"{db_name}.sqlite3"
+        return f"sqlite:///{db_path.as_posix()}"
+
+    user = quote(os.environ.get("DB_USER", ""), safe="")
+    password = quote(os.environ.get("DB_PASSWORD", ""), safe="")
+    host = os.environ.get("DB_HOST", "127.0.0.1")
+    port = os.environ.get("DB_PORT", "3306")
+    database = quote(db_name, safe="")
+
+    if engine in {"mysql", "mariadb"}:
+        return f"mysql+pymysql://{user}:{password}@{host}:{port}/{database}?charset=utf8mb4"
+    if engine in {"postgres", "postgresql"}:
+        return f"postgresql+psycopg://{user}:{password}@{host}:{port}/{database}"
+
+    raise ValueError(f"不支持的 DB_ENGINE={engine!r}，可选值：mysql、mariadb、sqlite、postgresql")
 
 
 class Config:
@@ -38,10 +70,11 @@ class Config:
     WTF_CSRF_TIME_LIMIT = None
     MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 请求体最大 2 MB
 
-    # 数据库
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or _default_database_uri()
+    # 数据库：默认 MySQL 8，连接信息见 .env.example
+    SQLALCHEMY_DATABASE_URI = _build_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+    # pool_pre_ping 防止拿到失效连接；pool_recycle 避免云数据库主动断开空闲连接。
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 280}
 
     # 分页
     POSTS_PER_PAGE = 6
@@ -68,7 +101,8 @@ class TestingConfig(Config):
     TESTING = True
     DEBUG = False
     SECRET_KEY = "test-secret-key"
-    # 真正的测试数据库由 tests/conftest.py 通过 test_config 覆盖成临时文件。
+    # 测试套件使用独立的 SQLite 临时库，不依赖本地或远程 MySQL。
+    # 真正使用的临时文件路径由 tests/conftest.py 通过 test_config 覆盖。
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
     POSTS_PER_PAGE = 3
