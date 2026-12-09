@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# 虚拟环境 / conda 环境
+.venv/
+venv/
+env/
+
+# 环境变量与本地配置
+.env
+.env.local
+
+# Flask 实例数据（SQLite 数据库、日志、上传文件）
+instance/*
+!instance/.gitkeep
+
+# 测试与覆盖率
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# 工具缓存
+.ruff_cache/
+.mypy_cache/
+.pyright/
+
+# IDE / 系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

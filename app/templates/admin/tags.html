@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field %}
+
+{% block title %}标签管理 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="{{ url_for('admin.dashboard') }}">管理后台</a><span>/</span><span>标签</span>
+    </nav>
+    <span class="eyebrow">Tags</span>
+    <h1>标签管理</h1>
+    <p>标签是多对多关系：一篇文章可以有多个标签，一个标签也可以关联多篇文章。</p>
+    {% include "admin/_nav.html" %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container admin-split">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>新建标签</h2><p>文章编辑页输入不存在的新标签时会自动创建。</p></div>
+      </div>
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ render_field(form.name, placeholder="例如：Flask-Login") }}
+        <button class="btn btn-primary" type="submit">创建标签</button>
+      </form>
+      <div class="callout callout-info callout-sm">
+        <strong>命名建议</strong>
+        <p>标签尽量短小、语义明确，例如 <code>API</code>、<code>测试</code>，避免把整句话当作标签。</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>全部标签（{{ tags|length }}）</h2><p>删除标签只会解除文章与标签的关联，不会删除文章。</p></div>
+      </div>
+      <div class="tag-table">
+        {% for tag in tags %}
+          <div class="tag-row">
+            <div>
+              <a class="tag" href="{{ url_for('blog.index', tag=tag.slug) }}">#{{ tag.name }}</a>
+              <span class="muted small">{{ tag.posts|length }} 篇文章</span>
+            </div>
+            <div class="table-actions">
+              <a class="btn btn-ghost btn-xs" href="{{ url_for('admin.edit_tag', tag_id=tag.id) }}">编辑</a>
+              <form method="post" action="{{ url_for('admin.delete_tag', tag_id=tag.id) }}"
+                    data-confirm="确定删除标签「{{ tag.name }}」吗？">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger-ghost btn-xs" type="submit">删除</button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <div class="table-empty">还没有标签，先在左侧创建一个。</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import avatar, render_pagination %}
+
+{% block title %}用户管理 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="{{ url_for('admin.dashboard') }}">管理后台</a><span>/</span><span>用户</span>
+    </nav>
+    <span class="eyebrow">Users</span>
+    <h1>用户管理</h1>
+    <p>共 {{ pagination.total }} 位注册用户。管理员可以切换普通用户与管理员角色。</p>
+    {% include "admin/_nav.html" %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="toolbar">
+      <form class="search-form search-form-sm" method="get" action="{{ url_for('admin.users') }}">
+        <label class="sr-only" for="user-search">搜索用户</label>
+        <input class="input" id="user-search" type="search" name="q" value="{{ q }}" placeholder="搜索用户名或邮箱…">
+        <button class="btn btn-primary btn-sm" type="submit">搜索</button>
+        {% if q %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.users') }}">重置</a>{% endif %}
+      </form>
+      <span class="toolbar-note">共 {{ pagination.total }} 条结果</span>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="data-table data-table-lg">
+          <thead>
+            <tr><th>用户</th><th>邮箱</th><th>角色</th><th>注册时间</th><th>最近登录</th><th class="text-right">操作</th></tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+              <tr>
+                <td>
+                  <div class="table-user">
+                    {{ avatar(user, "xs") }}
+                    <a href="{{ url_for('blog.index', author=user.username) }}">{{ user.username }}</a>
+                    {% if user.id == current_user.id %}<span class="muted">（我）</span>{% endif %}
+                  </div>
+                </td>
+                <td class="muted">{{ user.email }}</td>
+                <td><span class="role-tag {{ 'role-admin' if user.is_admin }}">{{ "管理员" if user.is_admin else "普通用户" }}</span></td>
+                <td class="nowrap">{{ user.created_at|date }}</td>
+                <td class="nowrap">{{ user.last_login_at|timeago if user.last_login_at else "从未登录" }}</td>
+                <td class="text-right">
+                  {% if user.id == current_user.id %}
+                    <span class="muted">不能修改自己</span>
+                  {% else %}
+                    <form method="post" action="{{ url_for('admin.toggle_user_role', user_id=user.id) }}"
+                          data-confirm="确定将 {{ user.username }} 的角色切换为{{ '普通用户' if user.is_admin else '管理员' }}吗？">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-ghost btn-xs" type="submit">{{ "降为普通用户" if user.is_admin else "设为管理员" }}</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="table-empty">没有找到匹配的用户</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {{ render_pagination(pagination) }}
+  </div>
+</section>
+{% endblock %}

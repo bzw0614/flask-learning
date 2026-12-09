@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field %}
+{% from "macros/ui.html" import avatar %}
+
+{% block title %}个人资料 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="{{ url_for('main.home') }}">首页</a><span>/</span><span>个人资料</span>
+    </nav>
+    <span class="eyebrow">Profile</span>
+    <h1>个人资料</h1>
+    <p>管理你的公开信息，查看自己的写作数据与 API Token。</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container profile-layout">
+    <aside class="profile-card">
+      {{ avatar(current_user, "xl") }}
+      <h2>{{ current_user.username }}</h2>
+      <span class="role-tag {{ 'role-admin' if current_user.is_admin }}">{{ "管理员" if current_user.is_admin else "学习者" }}</span>
+      <p class="profile-bio">{{ current_user.bio or "还没有填写个人简介。" }}</p>
+      <div class="profile-stats">
+        <div><strong>{{ current_user.posts|length }}</strong><span>文章</span></div>
+        <div><strong>{{ current_user.comments|length }}</strong><span>评论</span></div>
+      </div>
+      <ul class="meta-list">
+        <li><span>邮箱</span><strong>{{ current_user.email }}</strong></li>
+        <li><span>加入时间</span><strong>{{ current_user.created_at|date }}</strong></li>
+        <li><span>最近登录</span><strong>{{ current_user.last_login_at|timeago if current_user.last_login_at else "—" }}</strong></li>
+      </ul>
+      <a class="btn btn-ghost btn-sm btn-block" href="{{ url_for('auth.change_password') }}">修改密码</a>
+    </aside>
+
+    <div class="profile-main">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>编辑资料</h2>
+            <p>邮箱和简介会显示在评论区与文章作者信息中。</p>
+          </div>
+        </div>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.email) }}
+          {{ render_field(form.bio, rows=4, placeholder="介绍一下你自己，最多 200 字") }}
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">保存修改</button>
+            <a class="btn btn-ghost" href="{{ url_for('blog.index', author=current_user.username) }}">查看我的文章</a>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>API 访问令牌</h2>
+            <p>用于调用 <code>/api/v1/</code> 下的写接口。不要把它提交到公开仓库或分享给他人。</p>
+          </div>
+        </div>
+        <div class="token-box">
+          <code id="api-token">{{ current_user.api_token }}</code>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy="{{ current_user.api_token }}" data-copy-label="复制令牌">复制</button>
+        </div>
+        <p class="form-hint">调用示例（PowerShell）：</p>
+        <pre class="snippet"><code>$token = "{{ current_user.api_token }}"
+Invoke-RestMethod -Uri "http://127.0.0.1:5000/api/v1/me" `
+  -Headers @{ Authorization = "Bearer $token" }</code></pre>
+      </div>
+
+      <div class="panel panel-muted">
+        <div class="panel-head">
+          <div>
+            <h2>账号安全</h2>
+            <p>退出登录使用 POST 请求并校验 CSRF，避免被第三方页面强制注销。</p>
+          </div>
+        </div>
+        <div class="button-row">
+          <a class="btn btn-ghost" href="{{ url_for('auth.change_password') }}">修改密码</a>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger-ghost" type="submit">退出登录</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

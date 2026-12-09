@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import post_card, avatar, render_pagination, empty_state %}
+
+{% block title %}首页 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="pulse-dot"></span> Flask 3 全栈学习项目</span>
+      <h1>从一行代码，<br><span class="gradient-text">到一个完整应用。</span></h1>
+      <p class="hero-lead">
+        路由、模板、表单、数据库、认证、REST API、测试与部署——
+        用一整个可运行的项目，把 Flask 的知识点串成一条完整的学习路线。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('blog.index') }}">
+          开始阅读
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn-ghost btn-lg" href="{{ url_for('main.about') }}">查看学习路线</a>
+      </div>
+      <div class="hero-stats">
+        <div><strong>{{ stats.posts }}</strong><span>篇教程文章</span></div>
+        <div><strong>{{ stats.users }}</strong><span>位学习者</span></div>
+        <div><strong>{{ stats.comments }}</strong><span>条讨论</span></div>
+        <div><strong>10</strong><span>个核心主题</span></div>
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="code-window">
+        <div class="window-bar">
+          <span class="window-dot red"></span>
+          <span class="window-dot yellow"></span>
+          <span class="window-dot green"></span>
+          <span class="window-file">app/__init__.py</span>
+        </div>
+        <pre class="code-block"><code><span class="code-comment"># 应用工厂：测试时可以创建多个应用实例</span>
+<span class="code-keyword">from</span> flask <span class="code-keyword">import</span> Flask
+<span class="code-keyword">from</span> app.extensions <span class="code-keyword">import</span> db
+
+<span class="code-keyword">def</span> <span class="code-fn">create_app</span>(config_name=<span class="code-str">"development"</span>):
+    app = <span class="code-fn">Flask</span>(__name__)
+    app.config.<span class="code-fn">from_object</span>(config[config_name])
+    db.<span class="code-fn">init_app</span>(app)
+    <span class="code-keyword">return</span> app</code></pre>
+        <div class="code-status">
+          <span class="status-ok"><span class="pulse-dot"></span> dev server running</span>
+          <span>127.0.0.1:5000</span>
+        </div>
+      </div>
+      <div class="float-card float-card-one">
+        <span class="float-icon">GET</span>
+        <div><strong>/blog/&lt;slug&gt;</strong><small>路由匹配成功 · 200</small></div>
+      </div>
+      <div class="float-card float-card-two">
+        <span class="float-icon">DB</span>
+        <div><strong>SQLAlchemy</strong><small>0 次 N+1 查询</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container content-layout">
+    <div class="content-main">
+      {% if featured %}
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Latest</span>
+            <h2>最新文章</h2>
+          </div>
+          <a class="text-link" href="{{ url_for('blog.index') }}">全部文章 →</a>
+        </div>
+
+        <article class="featured-card">
+          <div class="featured-body">
+            <div class="post-card-top">
+              {% if featured.category %}
+                <a class="chip chip-category" href="{{ url_for('blog.index', category=featured.category.slug) }}">{{ featured.category.name }}</a>
+              {% endif %}
+              <span class="post-card-date">{{ featured.created_at|date }} · 约 {{ featured.reading_minutes }} 分钟读完</span>
+            </div>
+            <h2 class="featured-title"><a href="{{ url_for('blog.detail', slug=featured.slug) }}">{{ featured.title }}</a></h2>
+            <p class="featured-summary">{{ featured.display_summary }}</p>
+            <div class="featured-footer">
+              <div class="author-line">
+                {{ avatar(featured.author, "sm") }}
+                <div class="author-meta">
+                  <strong>{{ featured.author.username }}</strong>
+                  <span>{{ featured.views }} 阅读 · {{ featured.comments|length }} 评论</span>
+                </div>
+              </div>
+              <a class="btn btn-primary btn-sm" href="{{ url_for('blog.detail', slug=featured.slug) }}">阅读全文</a>
+            </div>
+          </div>
+          <div class="featured-aside" aria-hidden="true">
+            <span class="featured-index">01</span>
+            <div class="topic-list">
+              <span>路由与请求</span>
+              <span>Jinja2 模板</span>
+              <span>数据库建模</span>
+              <span>REST API</span>
+            </div>
+            <p>十个主题，一套代码库。</p>
+          </div>
+        </article>
+
+        {% if recent_posts %}
+          <div class="post-grid">
+            {% for post in recent_posts %}
+              {{ post_card(post) }}
+            {% endfor %}
+          </div>
+        {% endif %}
+        {{ render_pagination(pagination) }}
+      {% elif recent_posts %}
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">More</span>
+            <h2>更多文章</h2>
+          </div>
+          <a class="text-link" href="{{ url_for('blog.index') }}">全部文章 →</a>
+        </div>
+        <div class="post-grid">
+          {% for post in recent_posts %}
+            {{ post_card(post) }}
+          {% endfor %}
+        </div>
+        {{ render_pagination(pagination) }}
+      {% else %}
+        {{ empty_state("还没有文章", "初始化示例数据后，这里会出现完整的教程内容。", url_for('main.about'), "查看如何初始化") }}
+      {% endif %}
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h3>关于实验室</h3>
+        <p>这是一个可以边读边改的 Flask 项目：登录、写文章、评论、调用 API，全部真实可用。</p>
+        <div class="sidebar-actions">
+          {% if current_user.is_authenticated %}
+            <a class="btn btn-primary btn-sm" href="{{ url_for('blog.create') }}">写一篇文章</a>
+          {% else %}
+            <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">创建账号</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">已有账号？登录</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="sidebar-card">
+        <h3>文章分类</h3>
+        <ul class="category-list">
+          {% for item in categories %}
+            <li>
+              <a href="{{ url_for('blog.index', category=item.category.slug) }}">
+                <span>{{ item.category.name }}</span>
+                <span class="count">{{ item.count }}</span>
+              </a>
+            </li>
+          {% else %}
+            <li class="muted">暂无分类</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      {% if popular_posts %}
+        <div class="sidebar-card">
+          <h3>热门阅读</h3>
+          <ol class="popular-list">
+            {% for post in popular_posts %}
+              <li>
+                <a href="{{ url_for('blog.detail', slug=post.slug) }}">{{ post.title }}</a>
+                <span>{{ post.views }} 阅读</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      {% endif %}
+
+      {% if tags %}
+        <div class="sidebar-card">
+          <h3>标签云</h3>
+          <div class="tag-cloud">
+            {% for item in tags %}
+              <a class="tag" href="{{ url_for('blog.index', tag=item.tag.slug) }}">#{{ item.tag.name }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+
+<section class="section section-soft">
+  <div class="container">
+    <div class="section-heading section-heading-center">
+      <div>
+        <span class="eyebrow">Learning Path</span>
+        <h2>一条可以直接照着走的学习路线</h2>
+        <p>每个主题都对应项目里的真实代码，读完就能上手修改。</p>
+      </div>
+    </div>
+    {% set roadmap = [
+      ("01", "路由与请求", "URL 规则、HTTP 方法、request 与 url_for", "app/blog/routes.py", "路由"),
+      ("02", "Jinja2 模板", "模板继承、宏、过滤器与自动转义", "app/templates/", "模板"),
+      ("03", "表单与 CSRF", "WTForms 校验、错误回显与安全防护", "app/forms.py", "表单"),
+      ("04", "数据库建模", "一对多、多对多、预加载与迁移", "app/models.py", "SQLAlchemy"),
+      ("05", "认证与权限", "Flask-Login、密码哈希与角色控制", "app/auth/routes.py", "认证"),
+      ("06", "蓝图与工厂", "拆分业务模块与测试友好的应用结构", "app/__init__.py", "蓝图"),
+      ("07", "REST API", "资源设计、状态码、分页与 Token", "app/api/routes.py", "API"),
+      ("08", "测试与部署", "pytest、配置、日志与生产服务器", "tests/", "测试")
+    ] %}
+    <div class="roadmap-grid">
+      {% for num, title, desc, file, query in roadmap %}
+        <a class="roadmap-card" href="{{ url_for('blog.index', q=query) }}">
+          <span class="roadmap-num">{{ num }}</span>
+          <h3>{{ title }}</h3>
+          <p>{{ desc }}</p>
+          <code>{{ file }}</code>
+          <span class="roadmap-arrow">→</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

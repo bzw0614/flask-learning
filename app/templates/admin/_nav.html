@@ -1,0 +1,8 @@
+<nav class="admin-tabs" aria-label="管理后台导航">
+  <a class="{{ 'is-active' if request.endpoint == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}">概览</a>
+  <a class="{{ 'is-active' if request.endpoint == 'admin.posts' }}" href="{{ url_for('admin.posts') }}">文章管理</a>
+  <a class="{{ 'is-active' if request.endpoint == 'admin.users' }}" href="{{ url_for('admin.users') }}">用户管理</a>
+  <a class="{{ 'is-active' if request.endpoint in ['admin.categories', 'admin.edit_category'] }}" href="{{ url_for('admin.categories') }}">分类</a>
+  <a class="{{ 'is-active' if request.endpoint in ['admin.tags', 'admin.edit_tag'] }}" href="{{ url_for('admin.tags') }}">标签</a>
+  <a class="admin-tabs-back" href="{{ url_for('main.home') }}">返回站点 →</a>
+</nav>

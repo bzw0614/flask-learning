@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import avatar, render_pagination %}
+
+{% block title %}文章管理 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="{{ url_for('admin.dashboard') }}">管理后台</a><span>/</span><span>文章</span>
+    </nav>
+    <span class="eyebrow">Posts</span>
+    <h1>文章管理</h1>
+    <p>查看、搜索、发布或删除站点内的所有文章，包括草稿。</p>
+    {% include "admin/_nav.html" %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="toolbar">
+      <form class="search-form search-form-sm" method="get" action="{{ url_for('admin.posts') }}">
+        <label class="sr-only" for="post-search">搜索文章</label>
+        <input class="input" id="post-search" type="search" name="q" value="{{ q }}" placeholder="搜索标题或 slug…">
+        {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+        <button class="btn btn-primary btn-sm" type="submit">搜索</button>
+      </form>
+      <div class="sort-tabs">
+        <a class="{{ 'is-active' if not status }}" href="{{ url_for('admin.posts', q=q or None) }}">全部</a>
+        <a class="{{ 'is-active' if status == 'published' }}" href="{{ url_for('admin.posts', status='published', q=q or None) }}">已发布</a>
+        <a class="{{ 'is-active' if status == 'draft' }}" href="{{ url_for('admin.posts', status='draft', q=q or None) }}">草稿</a>
+      </div>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('blog.create') }}">写新文章</a>
+    </div>
+
+    <div class="panel">
+      <div class="table-wrap">
+        <table class="data-table data-table-lg">
+          <thead>
+            <tr><th>标题</th><th>作者</th><th>状态</th><th>数据</th><th>创建时间</th><th class="text-right">操作</th></tr>
+          </thead>
+          <tbody>
+            {% for post in posts %}
+              <tr>
+                <td>
+                  <div class="table-title">
+                    <a href="{{ url_for('blog.detail', slug=post.slug) }}">{{ post.title }}</a>
+                    <span class="muted">/{{ post.slug }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="table-user">
+                    {{ avatar(post.author, "xs") }}
+                    <span>{{ post.author.username }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="status-pill {{ 'is-published' if post.published else 'is-draft' }}">
+                    {{ "已发布" if post.published else "草稿" }}
+                  </span>
+                </td>
+                <td class="nowrap muted">{{ post.views }} 阅读 · {{ post.comments|length }} 评论</td>
+                <td class="nowrap">{{ post.created_at|date }}</td>
+                <td class="text-right">
+                  <div class="table-actions">
+                    <a class="btn btn-ghost btn-xs" href="{{ url_for('blog.edit', slug=post.slug) }}">编辑</a>
+                    <form method="post" action="{{ url_for('admin.toggle_post_publish', post_id=post.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-ghost btn-xs" type="submit">{{ "转草稿" if post.published else "发布" }}</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.delete_post', post_id=post.id) }}"
+                          data-confirm="确定删除《{{ post.title }}》吗？此操作不可恢复。">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-danger-ghost btn-xs" type="submit">删除</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="table-empty">没有找到匹配的文章</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {{ render_pagination(pagination) }}
+  </div>
+</section>
+{% endblock %}

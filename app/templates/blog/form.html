@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field %}
+
+{% block title %}{{ page_title }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container form-layout">
+    <div class="form-panel">
+      <nav class="breadcrumb" aria-label="面包屑">
+        <a href="{{ url_for('blog.index') }}">文章</a><span>/</span><span>{{ page_title }}</span>
+      </nav>
+      <div class="form-panel-head">
+        <span class="eyebrow">{{ "Edit" if post else "Write" }}</span>
+        <h1>{{ page_title }}</h1>
+        <p>正文支持 Markdown：标题、列表、表格、代码块和链接。保存后会经过 HTML 清洗再展示。</p>
+      </div>
+
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ render_field(form.title, placeholder="例如：用 Flask 实现一个简单的分页查询") }}
+        {{ render_field(form.summary, placeholder="一句话概括这篇文章，留空则自动截取正文") }}
+
+        <div class="form-row">
+          {{ render_field(form.category_id) }}
+          {{ render_field(form.tags, placeholder="Flask, SQLAlchemy, 新手笔记") }}
+        </div>
+
+        {{ render_field(form.content, rows=18, placeholder="## 小标题&#10;&#10;这里开始写正文……") }}
+
+        {{ render_field(form.published, hide_description=true) }}
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+          {% if post %}
+            <a class="btn btn-ghost" href="{{ url_for('blog.detail', slug=post.slug) }}">取消</a>
+          {% else %}
+            <a class="btn btn-ghost" href="{{ url_for('blog.index') }}">取消</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+
+    <aside class="form-aside">
+      <div class="sidebar-card">
+        <h3>Markdown 速查</h3>
+        <div class="md-cheatsheet">
+          <div><code>## 标题</code><span>二级标题</span></div>
+          <div><code>**加粗**</code><span>加粗文本</span></div>
+          <div><code>`代码`</code><span>行内代码</span></div>
+          <div><code>```python</code><span>代码块</span></div>
+          <div><code>1. 列表</code><span>有序列表</span></div>
+          <div><code>[链接](url)</code><span>超链接</span></div>
+        </div>
+      </div>
+
+      <div class="sidebar-card">
+        <h3>写作建议</h3>
+        <ul class="check-list">
+          <li>先写清楚这篇笔记解决什么问题</li>
+          <li>代码块标明语言，方便阅读</li>
+          <li>把踩过的坑写下来，比结论更有价值</li>
+          <li>关联至少一个标签，便于检索</li>
+        </ul>
+      </div>
+
+      {% if post %}
+        <div class="sidebar-card">
+          <h3>文章操作</h3>
+          <ul class="meta-list">
+            <li><span>状态</span><strong>{{ "已发布" if post.published else "草稿" }}</strong></li>
+            <li><span>创建于</span><strong>{{ post.created_at|datetime }}</strong></li>
+            <li><span>阅读量</span><strong>{{ post.views }}</strong></li>
+            <li><span>评论</span><strong>{{ post.comments|length }}</strong></li>
+          </ul>
+          <form method="post" action="{{ url_for('blog.delete', slug=post.slug) }}" data-confirm="确定删除这篇文章吗？此操作不可恢复。">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger-ghost btn-sm btn-block" type="submit">删除文章</button>
+          </form>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

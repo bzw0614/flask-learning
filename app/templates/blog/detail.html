@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import avatar, post_card %}
+{% from "macros/forms.html" import render_field %}
+
+{% block title %}{{ post.title }} · {{ site_name }}{% endblock %}
+{% block description %}{{ post.display_summary }}{% endblock %}
+
+{% block content %}
+<article class="article">
+  <header class="article-header container-narrow">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="{{ url_for('main.home') }}">首页</a><span>/</span>
+      <a href="{{ url_for('blog.index') }}">文章</a><span>/</span>
+      <span class="breadcrumb-current">{{ post.title }}</span>
+    </nav>
+
+    <div class="article-topline">
+      {% if post.category %}
+        <a class="chip chip-category" href="{{ url_for('blog.index', category=post.category.slug) }}">{{ post.category.name }}</a>
+      {% endif %}
+      {% if not post.published %}
+        <span class="chip chip-draft">草稿 · 仅自己与管理员可见</span>
+      {% endif %}
+    </div>
+
+    <h1 class="article-title">{{ post.title }}</h1>
+    {% if post.display_summary %}
+      <p class="article-lead">{{ post.display_summary }}</p>
+    {% endif %}
+
+    <div class="article-meta">
+      <div class="author-line">
+        {{ avatar(post.author, "md") }}
+        <div class="author-meta">
+          <strong>{{ post.author.username }}</strong>
+          <span>{{ post.author.bio or "学习者" }}</span>
+        </div>
+      </div>
+      <span class="meta-divider" aria-hidden="true"></span>
+      <span>{{ post.created_at|datetime }}</span>
+      <span>约 {{ post.reading_minutes }} 分钟读完</span>
+      <span>{{ post.views }} 次阅读</span>
+    </div>
+
+    {% if can_edit %}
+      <div class="article-admin-actions">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('blog.edit', slug=post.slug) }}">编辑文章</a>
+        <form method="post" action="{{ url_for('blog.delete', slug=post.slug) }}" data-confirm="确定删除《{{ post.title }}》吗？此操作不可恢复。">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-danger-ghost btn-sm" type="submit">删除</button>
+        </form>
+      </div>
+    {% endif %}
+  </header>
+
+  <div class="article-layout container">
+    <div class="article-main">
+      <div class="article-body">
+        {{ post.content_html }}
+      </div>
+
+      {% if post.tags %}
+        <div class="article-tags">
+          <span>标签：</span>
+          {% for tag in post.tags %}
+            <a class="tag" href="{{ url_for('blog.index', tag=tag.slug) }}">#{{ tag.name }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="article-author-box">
+        {{ avatar(post.author, "lg") }}
+        <div>
+          <span class="eyebrow">关于作者</span>
+          <h3>{{ post.author.username }}</h3>
+          <p>{{ post.author.bio or "这位作者还没有填写简介。" }}</p>
+          <a class="text-link" href="{{ url_for('blog.index', author=post.author.username) }}">查看 TA 的全部文章 →</a>
+        </div>
+      </div>
+    </div>
+
+    <aside class="article-side">
+      <div class="sidebar-card sticky-card">
+        <h3>本文目录</h3>
+        <p class="muted">正文由 Markdown 渲染，代码经过 HTML 清洗后输出。本文共 {{ post.reading_minutes }} 分钟阅读量。</p>
+        <a class="btn btn-ghost btn-sm btn-block" href="#comments">跳到评论区（{{ post.comments|length }}）</a>
+        <a class="btn btn-primary btn-sm btn-block" href="{{ url_for('blog.create') if current_user.is_authenticated else url_for('auth.login') }}">
+          {{ "我也要写" if current_user.is_authenticated else "登录后参与讨论" }}
+        </a>
+      </div>
+
+      {% if related_posts %}
+        <div class="sidebar-card">
+          <h3>相关文章</h3>
+          <ul class="related-list">
+            {% for related in related_posts %}
+              <li>
+                <a href="{{ url_for('blog.detail', slug=related.slug) }}">{{ related.title }}</a>
+                <span>{{ related.created_at|date }} · {{ related.views }} 阅读</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</article>
+
+<section class="comments-section" id="comments">
+  <div class="container-narrow">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Discussion</span>
+        <h2>评论 <span class="count-badge">{{ post.comments|length }}</span></h2>
+      </div>
+    </div>
+
+    {% if current_user.is_authenticated %}
+      <form class="comment-form card" method="post" action="{{ url_for('blog.add_comment', slug=post.slug) }}">
+        {{ form.hidden_tag() }}
+        <div class="comment-form-head">
+          {{ avatar(current_user, "sm") }}
+          <span>以 <strong>{{ current_user.username }}</strong> 的身份评论</span>
+        </div>
+        {{ render_field(form.body, placeholder="写下你的理解、疑问或补充……", rows=4) }}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">发表评论</button>
+          <span class="form-hint">支持纯文本，长度 2–1000 字。</span>
+        </div>
+      </form>
+    {% else %}
+      <div class="login-prompt card">
+        <div>
+          <h3>登录后参与讨论</h3>
+          <p>注册一个账号，就可以发表评论、写文章并调用 API。</p>
+        </div>
+        <div class="login-prompt-actions">
+          <a class="btn btn-primary" href="{{ url_for('auth.login', next=request.path) }}">登录</a>
+          <a class="btn btn-ghost" href="{{ url_for('auth.register') }}">注册</a>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="comment-list">
+      {% for comment in post.comments %}
+        <div class="comment">
+          {{ avatar(comment.author, "sm") }}
+          <div class="comment-body">
+            <div class="comment-head">
+              <strong>{{ comment.author.username }}</strong>
+              <span>{{ comment.created_at|timeago }}</span>
+            </div>
+            <p>{{ comment.body }}</p>
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-comments">还没有评论，来成为第一个分享想法的人吧。</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if related_posts %}
+<section class="section section-soft">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">Keep reading</span>
+        <h2>继续阅读</h2>
+      </div>
+      <a class="text-link" href="{{ url_for('blog.index') }}">全部文章 →</a>
+    </div>
+    <div class="post-grid">
+      {% for related in related_posts %}
+        {{ post_card(related) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

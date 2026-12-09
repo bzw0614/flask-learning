@@ -1,0 +1,6 @@
+{% extends "errors/error.html" %}
+{% block title %}405 方法不允许 · {{ site_name }}{% endblock %}
+{% block error_eyebrow %}Wrong method{% endblock %}
+{% block error_title %}这个请求方法不被支持{% endblock %}
+{% block error_message %}你使用的 HTTP 方法无法用于该地址。例如，只接受 GET 的地址收到了 POST。{% endblock %}
+{% block error_hint %}检查请求方法，或者从页面上的正常入口重新发起操作。{% endblock %}

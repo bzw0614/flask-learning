@@ -1,0 +1,6 @@
+{% extends "errors/error.html" %}
+{% block title %}400 请求有误 · {{ site_name }}{% endblock %}
+{% block error_eyebrow %}Bad request{% endblock %}
+{% block error_title %}请求参数有误{% endblock %}
+{% block error_message %}服务器无法理解这次请求。请检查输入内容后重试。{% endblock %}
+{% block error_hint %}如果是从表单提交，请返回上一页检查必填项。{% endblock %}

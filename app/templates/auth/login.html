@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field %}
+
+{% block title %}登录 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container auth-shell">
+    <aside class="auth-aside">
+      <span class="eyebrow">Welcome back</span>
+      <h1>继续你的<br><span class="gradient-text">Flask 学习旅程</span></h1>
+      <p>登录后可以发布文章、参与评论，并从个人资料页获取 API Token。</p>
+      <ul class="auth-features">
+        <li><span>01</span>写文章、打标签、管理自己的内容</li>
+        <li><span>02</span>在评论区和其他学习者交流</li>
+        <li><span>03</span>用 Token 调用 REST API 做实验</li>
+      </ul>
+      <div class="auth-code">
+        <span class="code-comment"># 登录成功后，用 Token 调用 API</span>
+        <code>curl -H "Authorization: Bearer &lt;token&gt;" \</code>
+        <code>&nbsp;&nbsp;http://127.0.0.1:5000/api/v1/me</code>
+      </div>
+    </aside>
+
+    <div class="auth-card">
+      <div class="auth-card-head">
+        <span class="eyebrow">Sign in</span>
+        <h2>登录到学习实验室</h2>
+        <p>使用用户名或邮箱登录。</p>
+      </div>
+
+      <form method="post" novalidate
+            action="{{ url_for('auth.login', next=request.args.get('next')) if request.args.get('next') else url_for('auth.login') }}">
+        {{ form.hidden_tag() }}
+        {{ render_field(form.identifier, placeholder="admin 或 admin@example.com") }}
+        {{ render_field(form.password, placeholder="输入密码") }}
+        <div class="form-between">
+          {{ form.remember(class="checkbox-input") }}
+          {{ form.remember.label(class="checkbox-label") }}
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">登录</button>
+      </form>
+
+      <p class="auth-switch">还没有账号？<a href="{{ url_for('auth.register') }}">免费注册</a></p>
+
+      <div class="demo-accounts">
+        <strong>演示账号</strong>
+        <div><span>管理员</span><code>admin / Admin123!</code></div>
+        <div><span>普通用户</span><code>alice / User123!</code></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "errors/error.html" %}
+{% block title %}500 服务器内部错误 · {{ site_name }}{% endblock %}
+{% block error_code %}500{% endblock %}
+{% block error_eyebrow %}Server error{% endblock %}
+{% block error_title %}服务器开小差了{% endblock %}
+{% block error_message %}服务器处理请求时遇到了未预期的错误，日志中已经记录了详细信息。{% endblock %}
+{% block error_hint %}请稍后重试。开发模式下可查看控制台和 <code>instance/logs/app.log</code>。{% endblock %}

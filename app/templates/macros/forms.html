@@ -1,0 +1,37 @@
+{% macro render_field(field, placeholder="", rows=8, hide_description=false) %}
+  {% if field.type == "BooleanField" %}
+    <div class="form-field form-field-check">
+      <label class="checkbox">
+        {{ field() }}
+        <span>{{ field.label.text }}</span>
+      </label>
+      {% if field.description and not hide_description %}<p class="field-hint">{{ field.description }}</p>{% endif %}
+      {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+  {% else %}
+    <div class="form-field{% if field.errors %} has-error{% endif %}">
+      {{ field.label(class="field-label") }}
+      {% if field.type == "SelectField" %}
+        {{ field(class="input select") }}
+      {% elif field.type == "TextAreaField" %}
+        {{ field(class="input textarea", rows=rows, placeholder=placeholder) }}
+      {% else %}
+        {{ field(class="input", placeholder=placeholder) }}
+      {% endif %}
+      {% if field.description and not hide_description %}
+        <p class="field-hint">{{ field.description }}</p>
+      {% endif %}
+      {% for error in field.errors %}
+        <p class="field-error">{{ error }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro csrf_field() %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% endmacro %}
+
+{% macro submit_button(label="保存", class_name="btn btn-primary") %}
+  <button type="submit" class="{{ class_name }}">{{ label }}</button>
+{% endmacro %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field %}
+
+{% block title %}{{ page_title }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container narrow">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="{{ url_for('admin.dashboard') }}">管理后台</a><span>/</span>
+      <a href="{{ url_for('admin.categories') if kind == 'category' else url_for('admin.tags') }}">{{ "分类" if kind == "category" else "标签" }}</a><span>/</span>
+      <span>{{ page_title }}</span>
+    </nav>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="eyebrow">Edit {{ kind }}</span>
+        <h1>{{ page_title }}</h1>
+        <p>当前名称：<strong>{{ item.name }}</strong>{% if kind == 'category' %} · slug：<code>{{ item.slug }}</code>{% endif %}</p>
+      </div>
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ render_field(form.name) }}
+        {% if kind == "category" %}
+          {{ render_field(form.description, placeholder="可选，一句话说明分类内容") }}
+        {% endif %}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">保存修改</button>
+          <a class="btn btn-ghost" href="{{ url_for('admin.categories') if kind == 'category' else url_for('admin.tags') }}">返回列表</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field %}
+
+{% block title %}分类管理 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="{{ url_for('admin.dashboard') }}">管理后台</a><span>/</span><span>分类</span>
+    </nav>
+    <span class="eyebrow">Categories</span>
+    <h1>分类管理</h1>
+    <p>分类用于组织文章的大类，每篇文章最多属于一个分类。</p>
+    {% include "admin/_nav.html" %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container admin-split">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>新建分类</h2><p>创建后会出现在文章编辑页的分类下拉框中。</p></div>
+      </div>
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ render_field(form.name, placeholder="例如：Flask 进阶") }}
+        {{ render_field(form.description, placeholder="一句话说明这个分类包含什么内容") }}
+        <button class="btn btn-primary" type="submit">创建分类</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>全部分类（{{ categories|length }}）</h2><p>删除分类后，原有文章会归入「未分类」。</p></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>名称</th><th>slug</th><th>文章数</th><th class="text-right">操作</th></tr></thead>
+          <tbody>
+            {% for category in categories %}
+              <tr>
+                <td>
+                  <strong>{{ category.name }}</strong>
+                  {% if category.description %}<div class="muted small">{{ category.description }}</div>{% endif %}
+                </td>
+                <td><code>{{ category.slug }}</code></td>
+                <td><a href="{{ url_for('blog.index', category=category.slug) }}">{{ category.posts|length }} 篇</a></td>
+                <td class="text-right">
+                  <div class="table-actions">
+                    <a class="btn btn-ghost btn-xs" href="{{ url_for('admin.edit_category', category_id=category.id) }}">编辑</a>
+                    <form method="post" action="{{ url_for('admin.delete_category', category_id=category.id) }}"
+                          data-confirm="确定删除分类「{{ category.name }}」吗？">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button class="btn btn-danger-ghost btn-xs" type="submit">删除</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="table-empty">还没有分类，先在左侧创建一个。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

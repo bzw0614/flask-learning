@@ -1,0 +1,6 @@
+{% extends "errors/error.html" %}
+{% block title %}403 无权访问 · {{ site_name }}{% endblock %}
+{% block error_eyebrow %}Access denied{% endblock %}
+{% block error_title %}你没有权限访问这里{% endblock %}
+{% block error_message %}这个操作需要更高的权限，或者你正在尝试修改不属于你的内容。{% endblock %}
+{% block error_hint %}如果你认为这是个错误，请联系管理员确认账号角色。{% endblock %}

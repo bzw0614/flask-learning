@@ -1,0 +1,16 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-stack" aria-live="polite" aria-atomic="false">
+      {% for category, message in messages %}
+        {% set safe_category = category if category in ['success', 'danger', 'warning', 'info'] else 'info' %}
+        <div class="flash flash-{{ safe_category }}" data-flash role="status">
+          <span class="flash-icon" aria-hidden="true">
+            {% if safe_category == 'success' %}✓{% elif safe_category == 'danger' %}!{% elif safe_category == 'warning' %}⚠{% else %}i{% endif %}
+          </span>
+          <p>{{ message }}</p>
+          <button class="flash-close" type="button" data-flash-close aria-label="关闭提示">×</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

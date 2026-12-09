@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{{ error.code }} {{ error.name }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="error-page">
+  <div class="error-inner">
+    <div class="error-code-wrap">
+      <span class="error-code">{% block error_code %}{{ error.code }}{% endblock %}</span>
+      <span class="error-ring" aria-hidden="true"></span>
+    </div>
+    <span class="eyebrow">{% block error_eyebrow %}Oops{% endblock %}</span>
+    <h1>{% block error_title %}{{ error.name }}{% endblock %}</h1>
+    <p>{% block error_message %}{{ error.description }}{% endblock %}</p>
+    <div class="error-actions">
+      <a class="btn btn-primary" href="{{ url_for('main.home') }}">返回首页</a>
+      <a class="btn btn-ghost" href="{{ url_for('blog.index') }}">浏览文章</a>
+    </div>
+    <p class="error-hint">
+      {% block error_hint %}如果持续出现这个问题，可以查看 <code>instance/logs/app.log</code> 中的错误日志。{% endblock %}
+    </p>
+  </div>
+</section>
+{% endblock %}

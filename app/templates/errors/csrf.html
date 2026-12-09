@@ -1,0 +1,11 @@
+{% extends "errors/error.html" %}
+{% block title %}CSRF 校验失败 · {{ site_name }}{% endblock %}
+{% block error_eyebrow %}Security check{% endblock %}
+{% block error_title %}表单安全校验没有通过{% endblock %}
+{% block error_message %}
+  页面可能停留太久导致 CSRF 令牌过期，或者请求并不是从本站表单发出的。
+  请返回上一页刷新后再提交。
+{% endblock %}
+{% block error_hint %}
+  CSRF token 由 Flask-WTF 自动生成。如果从外部工具调用表单接口，需要同时提交 <code>csrf_token</code>。
+{% endblock %}

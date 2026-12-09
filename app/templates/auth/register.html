@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field %}
+
+{% block title %}注册 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container auth-shell">
+    <aside class="auth-aside auth-aside-alt">
+      <span class="eyebrow">Join the lab</span>
+      <h1>把学到的<br><span class="gradient-text">写下来</span></h1>
+      <p>最好的学习方式之一，是把刚理解的知识讲给别人听。注册后，这个项目就是你的练习场。</p>
+      <ul class="auth-features">
+        <li><span>01</span>文章、评论、标签，完整的内容系统</li>
+        <li><span>02</span>真实的登录态与权限校验</li>
+        <li><span>03</span>注册即获得专属 API Token</li>
+      </ul>
+      <blockquote class="auth-quote">
+        “学而不思则罔，思而不学则殆。”
+      </blockquote>
+    </aside>
+
+    <div class="auth-card">
+      <div class="auth-card-head">
+        <span class="eyebrow">Create account</span>
+        <h2>创建你的账号</h2>
+        <p>只需几秒钟，即可开始写文章和调用 API。</p>
+      </div>
+
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        {{ render_field(form.username, placeholder="给自己起个名字") }}
+        {{ render_field(form.email, placeholder="you@example.com") }}
+        {{ render_field(form.password, placeholder="至少 6 位") }}
+        {{ render_field(form.confirm_password, placeholder="再次输入密码") }}
+        <button class="btn btn-primary btn-block" type="submit">创建账号</button>
+      </form>
+
+      <p class="auth-switch">已经有账号？<a href="{{ url_for('auth.login') }}">直接登录</a></p>
+      <p class="form-hint form-hint-center">注册即表示你了解这是一个用于学习的本地演示项目。</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

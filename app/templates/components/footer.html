@@ -1,0 +1,40 @@
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="{{ url_for('main.home') }}">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span class="brand-text"><strong>Flask</strong><span>学习实验室</span></span>
+      </a>
+      <p>{{ site_description }}</p>
+      <p class="footer-note">使用 Flask 3 + SQLAlchemy 2 + Jinja2 构建</p>
+    </div>
+    <div class="footer-col">
+      <h3>学习内容</h3>
+      <a href="{{ url_for('blog.index') }}">全部文章</a>
+      <a href="{{ url_for('blog.index', sort='popular') }}">热门文章</a>
+      <a href="{{ url_for('main.about') }}">学习路线</a>
+    </div>
+    <div class="footer-col">
+      <h3>动手实践</h3>
+      <a href="{{ url_for('blog.create') if current_user.is_authenticated else url_for('auth.register') }}">写第一篇文章</a>
+      <a href="{{ url_for('blog.index', q='API') }}">阅读 API 教程</a>
+      <a href="{{ url_for('main.healthz') }}">健康检查 /healthz</a>
+    </div>
+    <div class="footer-col">
+      <h3>账号</h3>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('auth.profile') }}">个人资料</a>
+        <a href="{{ url_for('auth.change_password') }}">修改密码</a>
+        {% if current_user.is_admin %}<a href="{{ url_for('admin.dashboard') }}">管理后台</a>{% endif %}
+      {% else %}
+        <a href="{{ url_for('auth.login') }}">登录</a>
+        <a href="{{ url_for('auth.register') }}">注册</a>
+      {% endif %}
+      <span class="footer-note">开发账号：admin / Admin123!</span>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© {{ current_year }} {{ site_name }}</span>
+    <span>本项目仅用于学习，请勿直接用于生产环境。</span>
+  </div>
+</footer>
